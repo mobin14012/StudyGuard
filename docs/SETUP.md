@@ -22,12 +22,13 @@ The NSIS installer is written to `release/`. It installs the Electron app and th
 4. Go to `chrome://extensions` or `edge://extensions`, enable Developer mode, choose **Load unpacked**, and choose that folder.
 5. Copy the extension ID shown in the extension popup into StudyGuard’s Browser tracking setup for the matching browser and save it. IDs are validated and registered as exact native-messaging origins; wildcards are not used.
 6. Add a domain under Websites. The popup can request approval for the active hostname when the desktop app is connected.
+7. PDFs opened in Chrome or Edge count automatically in specific-websites mode. No hostname approval is required, including for local PDF files.
 
-The extension sends only active-tab metadata (hostname/path, focus, incognito flag, browser window/tab IDs). It strips query and fragment data. Unsupported pages, private windows, disconnected extensions, multiple ambiguous reports, and stale reports fail closed.
+The extension sends only active-tab metadata (hostname/path, focus, incognito flag, browser window/tab IDs, and a PDF marker). It strips query and fragment data. To recognize PDFs, it reads only the main-frame `Content-Type` response header; page content and browsing history are not inspected. Unsupported pages, private windows, disconnected extensions, multiple ambiguous reports, and stale reports fail closed.
 
 ## Usage
 
-Add executable files under Approved resources → Applications. Chrome and Edge must be configured separately and are never approved by adding the browser executable. Start a session, then minimize the window; the tray menu controls the session. “Entire browser approved” is an explicit setting for each browser. Passive study mode bypasses idle cutoff and should only be used when the user intentionally chooses it.
+Add executable files under Approved resources → Applications. Chrome and Edge must be configured separately and are never approved by adding the browser executable. Start a session, then minimize the window; the tray menu controls the session. “Entire browser approved” is an explicit setting for each browser. PDF documents opened in either browser count automatically while the browser is the foreground application; other websites still require a matching website rule. Passive study mode bypasses idle cutoff and should only be used when the user intentionally chooses it.
 
 ## Verification
 

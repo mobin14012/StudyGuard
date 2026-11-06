@@ -71,7 +71,7 @@ class Bridge {
         const now = performance.now();
         if (now - lastReport < 20) return;
         lastReport = now;
-        if (typeof msg.focused !== 'boolean' || typeof msg.incognito !== 'boolean' || typeof msg.url !== 'string' || msg.url.length > 4096 || !Number.isInteger(msg.windowId) || !Number.isInteger(msg.tabId)) return reject('Invalid activity message');
+        if (typeof msg.focused !== 'boolean' || typeof msg.incognito !== 'boolean' || typeof msg.url !== 'string' || msg.url.length > 4096 || (typeof msg.pdf !== 'undefined' && typeof msg.pdf !== 'boolean') || !Number.isInteger(msg.windowId) || !Number.isInteger(msg.tabId)) return reject('Invalid activity message');
         let url = '';
         if (!msg.incognito && msg.focused) {
           try {
@@ -81,6 +81,7 @@ class Bridge {
         }
         this.reports.set(id, {
           ...peer, focused: msg.focused && !msg.incognito, incognito: msg.incognito,
+          pdf: msg.pdf === true && msg.focused && !msg.incognito,
           url, windowId: msg.windowId, received: now
         });
         let status;

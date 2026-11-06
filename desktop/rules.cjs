@@ -30,6 +30,15 @@ function evaluate(activity, browsers, apps, websites, settings, now) {
     if (settings[browser + 'Mode'] === 'all') return { allowed: true, key: 'browser:' + browser, label: browser === 'chrome' ? 'Google Chrome (entire browser)' : 'Microsoft Edge (entire browser)', kind: 'browser' };
     const reports = [...browsers.values()].filter(b => b.browser === browser && b.pid === activity.pid && b.focused && now - b.received < 2000);
     if (reports.length !== 1 || reports[0].incognito) return { allowed: false, reason: 'Browser site unavailable or disconnected' };
+    if (reports[0].pdf) {
+      let host = '';
+      try {
+        const url = new URL(reports[0].url);
+        if (['http:', 'https:'].includes(url.protocol)) host = url.hostname.toLowerCase();
+      } catch {}
+      const label = host ? 'PDF · ' + host : browser === 'chrome' ? 'PDF document (Google Chrome)' : 'PDF document (Microsoft Edge)';
+      return { allowed: true, key: 'pdf:' + browser + ':' + (host || 'local'), label, kind: 'pdf' };
+    }
     const rule = matchWebsite(reports[0].url, websites);
     if (!rule) return { allowed: false, reason: 'Unapproved website' };
     return { allowed: true, key: 'website:' + rule.id, label: rule.domain + rule.path, kind: 'website' };

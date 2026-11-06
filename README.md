@@ -9,6 +9,7 @@ StudyGuard is a Windows desktop study timer that counts only approved foreground
 - Fail-closed idle, stale monitor, lock, sleep, browser disconnect, unsupported URL and ambiguous-tab handling.
 - Exact hostname, optional subdomain and optional path website rules.
 - Separate “specific websites only” and explicit “entire browser approved” modes for Chrome and Edge.
+- Automatic counting for PDFs opened in Chrome or Edge, including local PDF files, without approving each PDF hostname.
 - Secure native messaging registration with exact extension allowlists and a per-user random named-pipe token.
 - SQLite schema/migration, atomic persistence, last-good backup recovery, reports and local-day splitting.
 - Dashboard, live state, goal ring, weekly activity, analytics, resource management, settings, exports, tray menu and mini timer.

@@ -1,16 +1,65 @@
 // Keep the service worker self-contained: loading it must not depend on a
 // second script being present in a copied or upgraded extension directory.
 const StudyGuardLogic = {
-  report(win, tab) {
+  report(win, tab, pdf = false) {
     const focused = !!win?.focused && !win.incognito && !!tab?.active && !tab.incognito && tab.windowId === win.id;
+    const active = focused && !tab?.incognito;
     let url = '';
     try {
       const parsed = new URL(tab?.url || '');
       if (['http:', 'https:'].includes(parsed.protocol) && !parsed.username && !parsed.password) url = parsed.origin + parsed.pathname;
     } catch {}
-    return { type: 'activity', focused, incognito: !!(win?.incognito || tab?.incognito), windowId: win?.id ?? -1, tabId: tab?.id ?? -1, url: focused ? url : '' };
+    return { type: 'activity', focused, incognito: !!(win?.incognito || tab?.incognito), windowId: win?.id ?? -1, tabId: tab?.id ?? -1, url: active ? url : '', pdf: active && !!pdf };
   }
 };
+const PDF_VIEWER = /^(?:chrome-extension|extension):\/\/mhjfbmdgcfjbbpaeojofohoefgiehjai\//i;
+const pdfTabs = new Map();
+let pdfReady;
+try {
+  pdfReady = Promise.resolve(chrome.storage.session.get('sgPdfTabs')).then(stored => {
+    const records = Array.isArray(stored?.sgPdfTabs) ? stored.sgPdfTabs : [];
+    const now = Date.now();
+    for (const record of records) {
+      if (Number.isInteger(record?.tabId) && record.tabId >= 0 && typeof record?.url === 'string' && Number.isFinite(record?.at) && now - record.at < 86400000 && !pdfTabs.has(record.tabId)) pdfTabs.set(record.tabId, record);
+    }
+  }).catch(() => {});
+} catch { pdfReady = Promise.resolve(); }
+function savePdfTabs() {
+  try {
+    const records = [...pdfTabs.values()].slice(-100);
+    const result = chrome.storage.session.set({ sgPdfTabs: records });
+    if (result?.catch) result.catch(() => {});
+  } catch {}
+}
+function rememberPdf(tabId, url) {
+  if (!Number.isInteger(tabId) || tabId < 0) return;
+  pdfTabs.set(tabId, { tabId, url: String(url || ''), at: Date.now() });
+  savePdfTabs();
+}
+function forgetPdf(tabId) {
+  if (pdfTabs.delete(tabId)) savePdfTabs();
+}
+function pageKey(value) {
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) ? url.origin + url.pathname : '';
+  } catch { return ''; }
+}
+function knownPdf(tab) {
+  if (!tab) return false;
+  const record = pdfTabs.get(tab.id);
+  if (record) {
+    if (pageKey(record.url) && pageKey(record.url) === pageKey(tab.url)) return true;
+    // The same tab navigated somewhere else; never reuse an old PDF marker.
+    forgetPdf(tab.id);
+  }
+  let url;
+  try { url = new URL(tab.url || ''); } catch { return false; }
+  // Local PDFs and the built-in Chromium PDF viewer do not produce a
+  // webRequest header that the extension can observe.
+  if (url.protocol === 'file:') return /\.pdf$/i.test(url.pathname);
+  return PDF_VIEWER.test(tab.url || '');
+}
 let port = null, heartbeat = null, connecting = false, retry = null, backoff = 2000, request = 0;
 let popupPorts = 0, popupWindow = null;
 const MAX_BACKOFF = 30000;
@@ -32,9 +81,11 @@ function scheduleConnect(delay) {
 function stopHeartbeat() { if (heartbeat) clearInterval(heartbeat); heartbeat = null; }
 function popupReport() {
   if (!popupWindow) return null;
+  const tab = { id: popupWindow.tabId, windowId: popupWindow.windowId, active: true, incognito: popupWindow.incognito, url: popupWindow.url };
   return StudyGuardLogic.report(
     { id: popupWindow.windowId, focused: true, incognito: false },
-    { id: popupWindow.tabId, windowId: popupWindow.windowId, active: true, incognito: popupWindow.incognito, url: popupWindow.url }
+    tab,
+    knownPdf(tab)
   );
 }
 async function connect() {
@@ -73,6 +124,7 @@ async function connect() {
 }
 async function sendActivity() {
   if (!port) { connect(); return; }
+  if (pdfReady) { try { await pdfReady; } catch {} }
   const seq = ++request, active = port;
   try {
     let report = popupPorts > 0 ? popupReport() : null;
@@ -83,14 +135,15 @@ async function sendActivity() {
       // The extension popup is part of the browser. Chrome reports the popup
       // as a separate focus owner, so treat the browser as focused while it is
       // open. The popup supplies its exact tab URL to keep this unambiguous.
-      report = StudyGuardLogic.report(popupPorts > 0 ? { ...win, focused: true } : win, tabs[0]);
+      const tab = tabs[0];
+      report = StudyGuardLogic.report(popupPorts > 0 ? { ...win, focused: true } : win, tab, knownPdf(tab));
     }
     if (seq !== request || port !== active) return;
     active.postMessage(report);
   } catch {
     // A truthful empty report is safer than leaving an old approved page alive
     // in the desktop bridge when Chrome cannot answer the tab query.
-    try { if (port === active) active.postMessage({ type: 'activity', focused: false, incognito: false, url: '', windowId: -1, tabId: -1 }); } catch {}
+    try { if (port === active) active.postMessage({ type: 'activity', focused: false, incognito: false, url: '', windowId: -1, tabId: -1, pdf: false }); } catch {}
   }
 }
 function requestApproval() {
@@ -99,9 +152,22 @@ function requestApproval() {
   // to the popup's actual tab rather than the report from before it opened.
   setTimeout(() => { if (port) { try { port.postMessage({ type: 'approve' }); } catch {} } }, 120);
 }
+// Chromium does not expose the PDF viewer's document MIME type through tabs.
+// Observe only main-frame response headers while the worker is alive, and keep
+// the tab marker in session storage so a worker restart does not lose it.
+try {
+  chrome.webRequest.onHeadersReceived.addListener(details => {
+    if (!Number.isInteger(details.tabId) || details.tabId < 0 || details.type !== 'main_frame') return;
+    const header = (details.responseHeaders || []).find(h => String(h?.name || '').toLowerCase() === 'content-type');
+    if (!header) return;
+    const contentType = String(header.value || '').trim().toLowerCase();
+    if (/^application\/(?:x-)?pdf(?:\s*;|$)/.test(contentType)) rememberPdf(details.tabId, details.url);
+    else forgetPdf(details.tabId);
+  }, { urls: ['http://*/*', 'https://*/*'], types: ['main_frame'] }, ['responseHeaders']);
+} catch {}
 chrome.tabs.onActivated.addListener(sendActivity);
 chrome.tabs.onUpdated.addListener((_id, change) => { if (change.url || change.status) sendActivity(); });
-chrome.tabs.onRemoved.addListener(sendActivity);
+chrome.tabs.onRemoved.addListener(tabId => { forgetPdf(tabId); sendActivity(); });
 chrome.windows.onFocusChanged.addListener(sendActivity);
 chrome.windows.onRemoved.addListener(sendActivity);
 chrome.runtime.onConnect.addListener(p => {

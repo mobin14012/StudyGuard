@@ -93,6 +93,7 @@ function startupMonitor() {
 }
 function approveReport(r) {
   if (!r.focused || r.incognito || !activity || r.pid !== activity.pid || performance.now() - activity.received > 1000) return { approved: false, reason: 'Focus the browser page before approving it.' };
+  if (r.pdf) return { approved: true, reason: 'PDF documents count automatically.' };
   try { const url = new URL(r.url); addWebsite({ domain: url.hostname }); return { approved: true, reason: 'Hostname approved.' }; }
   catch(error) { return { approved: false, reason: error.message }; }
 }

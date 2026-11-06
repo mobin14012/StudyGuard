@@ -1,7 +1,7 @@
 {
   "manifest_version": 3, "version": "1.0.0", "minimum_chrome_version": "120",
   "description": "Report only the foreground website to your local StudyGuard desktop app. No history or page content is collected.",
-  "permissions": ["tabs", "nativeMessaging", "storage", "alarms"],
+  "permissions": ["tabs", "nativeMessaging", "storage", "alarms", "webRequest"],
   "host_permissions": ["http://*/*", "https://*/*"],
   "background": { "service_worker": "worker.js" }, "action": { "default_popup": "popup.html" }, "incognito": "not_allowed"
 }

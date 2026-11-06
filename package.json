@@ -1,0 +1,24 @@
+{
+  "name": "studyguard", "version": "1.0.0", "private": true,
+  "description": "StudyGuard — Smart Study Time Tracker", "author": "StudyGuard",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "native": "node scripts/build-native.cjs",
+    "dev": "npm run build && electron .",
+    "build": "npm run native && tsc --noEmit && vite build",
+    "test": "node --test tests/*.test.cjs",
+    "test:native": "node scripts/test-native.cjs",
+    "test:desktop": "node scripts/test-desktop.cjs",
+    "package": "npm run build && electron-builder --win nsis --x64"
+  },
+  "dependencies": { "react": "^19.2.0", "react-dom": "^19.2.0", "sql.js": "^1.13.0" },
+  "devDependencies": { "@types/react": "^19.2.0", "@types/react-dom": "^19.2.0", "@vitejs/plugin-react": "^4.7.0", "electron": "^41.0.0", "electron-builder": "^26.0.12", "typescript": "^5.9.0", "vite": "^6.4.0", "playwright": "^1.56.0" },
+  "build": {
+    "appId": "com.studyguard.desktop", "productName": "StudyGuard", "asar": true,
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "desktop/**/*", "package.json"],
+    "extraResources": [{ "from": "native/bin", "to": "native" }, { "from": "extensions", "to": "extensions" }],
+    "win": { "target": "nsis", "signAndEditExecutable": false },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "include": "installer/hooks.nsh" }
+  }
+}

@@ -1,0 +1,1 @@
+const {spawn}=require('node:child_process');const path=require('node:path');const electron=path.join(__dirname,'..','node_modules','electron','cli.js');const child=spawn(process.execPath,[electron,path.join(__dirname,'..'),'--integration-test'],{stdio:'inherit'});setTimeout(()=>child.kill(),5000);child.on('exit',code=>{if(code&&code!==null)process.exitCode=code;});

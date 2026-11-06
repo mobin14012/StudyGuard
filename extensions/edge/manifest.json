@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "description": "Report only the foreground website to your local StudyGuard desktop app. No history or page content is collected.",
+  "permissions": [
+    "tabs",
+    "nativeMessaging",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "incognito": "not_allowed",
+  "name": "StudyGuard for Edge",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzvbuTGKbamLozIQE2Si0/bSGV6m99ejCF+ROMmIdLJURd+PFynh2jPmhr10kILa11pSFOC4vqgNg5QB/rQo6N+sgDwb8mNMwG5aN/y+UOhK15+pFIuCNs6eP3JKnDmD7eWQ9PezgYCMa7msgIYl//Ymgv/wyvtdF73Sr8fwrkUg3757iQvZ7ighEAP29Sd3YSOMxFFuDvx/lAf6tdFL3Qclhi9iXkS+fmRmrXR0wAC8fxYMcrE08eKn+DrpjC3044zIQHaxOTv6V4I38ItB3NtmOb4hIc6FOQ/dtjvVhjcJPFOTeTmiKdp/A5mxnEmF/5c3mzZKbaNfs8gni5FQ74QIDAQAB"
+}

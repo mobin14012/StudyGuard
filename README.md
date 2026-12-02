@@ -7,12 +7,12 @@ StudyGuard is a Windows study timer that counts time spent in approved foregroun
 **Requirements:** Windows 10 or 11 (64-bit). You do **not** need Node.js or a development environment to install the app. Google Chrome or Microsoft Edge is needed only if you want browser tracking.
 
 1. Open the [latest StudyGuard release](https://github.com/mobin14012/StudyGuard/releases/latest).
-2. Under **Assets**, download **`StudyGuard Setup 1.0.0.exe`**. The automatically generated **Source code** ZIP/TAR files are *not* installers.
+2. Under **Assets**, download **`StudyGuard.Setup.1.0.0.exe`**. The automatically generated **Source code** ZIP/TAR files are *not* installers.
 3. Run the downloaded installer and follow its prompts. It installs for your Windows user without administrator access. Launch **StudyGuard** from the desktop shortcut or Start menu.
 4. The installer is currently **not digitally signed**. Windows may show a SmartScreen warning. Only run a file downloaded from this repository's release if you trust it. To verify it, compare its SHA-256 hash with the value in the release notes:
 
    ```powershell
-   Get-FileHash "$env:USERPROFILE\Downloads\StudyGuard Setup 1.0.0.exe" -Algorithm SHA256
+   Get-FileHash "$env:USERPROFILE\Downloads\StudyGuard.Setup.1.0.0.exe" -Algorithm SHA256
    ```
 
 To update, download the newest installer from the same [Releases page](https://github.com/mobin14012/StudyGuard/releases) and install it over the existing app. Your local study history and approval rules are stored separately from the program under `%LOCALAPPDATA%\StudyGuard`. Back up that folder before a major update or uninstall.

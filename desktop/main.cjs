@@ -37,7 +37,7 @@ function snapshot() {
 }
 function publish() { if (!store || !engine) return; const data = snapshot(); for (const window of windows) if (!window.isDestroyed()) window.webContents.send('studyguard:snapshot', data); if (tray) tray.setToolTip('StudyGuard · ' + engine.state()); }
 function makeWindow(isMini = false) {
-  const window = new BrowserWindow({ width: isMini ? 320 : 1180, height: isMini ? 170 : 810, minWidth: isMini ? 280 : 840, minHeight: isMini ? 150 : 640, title: 'StudyGuard', backgroundColor: '#152332', autoHideMenuBar: true, alwaysOnTop: isMini, resizable: true, webPreferences: { preload: path.join(__dirname,'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged } });
+  const window = new BrowserWindow({ width: isMini ? 220 : 1180, height: isMini ? 108 : 810, minWidth: isMini ? 200 : 840, minHeight: isMini ? 92 : 640, title: isMini ? 'StudyGuard Timer' : 'StudyGuard', backgroundColor: '#152332', autoHideMenuBar: true, alwaysOnTop: isMini, resizable: true, webPreferences: { preload: path.join(__dirname,'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged } });
   windows.add(window);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="description" content="StudyGuard is a private study timer for Windows. Choose the apps and websites that count, track your focus, and keep your study history on your PC.">
+  <meta property="og:title" content="StudyGuard — Make your focus count">
+  <meta property="og:description" content="A study timer for Windows that counts the work you choose. Download it and start tracking your approved apps and websites.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://mobin14012.github.io/StudyGuard/">
+  <link rel="canonical" href="https://mobin14012.github.io/StudyGuard/">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <title>StudyGuard — Make your focus count</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <svg class="symbol-sheet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 18 18 6M8 6h10v10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zm0 0v5h5M8 13h8m-8 4h6"/></symbol>
+    <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6 6.5h.01m3 0h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16m-12-4v-3m5 3V8m5 8v-5"/></symbol>
+    <symbol id="i-mini" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M13 14h5m-2-2h2v2"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.1-6-2.5M15 22v-3.9c0-1 .1-1.4-.5-2 3.3-.4 6.8-1.6 6.8-7.5a5.8 5.8 0 0 0-1.6-4.1c.2-.4.7-2-.2-4.1 0 0-1.3-.4-4.3 1.6a15.8 15.8 0 0 0-7.8 0C4.4 0 3.1.4 3.1.4c-.9 2.1-.4 3.7-.2 4.1a5.8 5.8 0 0 0-1.6 4.1c0 5.9 3.5 7.1 6.8 7.5-.4.4-.7 1-.7 2V22" transform="translate(1 1) scale(.92)"/></symbol>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top"><img src="assets/mark.svg" width="36" height="36" alt=""><span>StudyGuard</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#how-it-works">How it works</a><a href="#preview">Preview</a><a href="#faq">FAQ</a>
+      </nav>
+      <a class="header-cta" href="#download">Get the app <svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="edition-dot"></span> Study timer for Windows</p>
+        <h1 id="hero-title">Make your<br class="wide-break"> <em>focus count.</em></h1>
+        <p class="hero-description">StudyGuard tracks the time you spend in the apps and websites you approve. When you switch away, the timer waits.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="https://github.com/mobin14012/StudyGuard/releases/download/v1.0.0/StudyGuard.Setup.1.0.0.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Download for Windows</a>
+          <a class="text-link" href="#focus-demo">Try the demo <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <p class="compatibility">Windows 10 / 11 · 64-bit · No account required</p>
+      </div>
+
+      <div class="demo" id="focus-demo" data-mode="counting" tabindex="-1" aria-label="Interactive StudyGuard demo">
+        <div class="demo-top">
+          <div class="demo-title"><img src="assets/mark.svg" width="26" height="26" alt=""> Focus signal</div>
+          <span class="demo-tag"><i></i> Interactive demo</span>
+        </div>
+        <div class="demo-body">
+          <div class="demo-reading">
+            <div><span class="micro-label">Approved session time</span><span class="demo-time" data-time>00:12:34</span></div>
+            <span class="demo-state" data-state><i></i><span>Counting</span></span>
+          </div>
+          <div class="signal" aria-hidden="true">
+            <svg viewBox="0 0 560 100" preserveAspectRatio="none">
+              <defs>
+                <pattern id="grid" width="28" height="20" patternUnits="userSpaceOnUse"><path d="M28 0H0V20" fill="none"/></pattern>
+                <linearGradient id="trace-fill" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity=".2"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+              </defs>
+              <rect width="560" height="100" fill="url(#grid)"/>
+              <path data-signal-fill d="M0 65H53L73 44H123L146 72H195L212 63H263L286 25H322L347 66H389L412 44H453L478 55H520L534 33H560V100H0Z" fill="url(#trace-fill)"/>
+              <path data-signal-path d="M0 65H53L73 44H123L146 72H195L212 63H263L286 25H322L347 66H389L412 44H453L478 55H520L534 33H560" class="signal-trace" pathLength="100" fill="none"/>
+            </svg>
+            <span class="signal-axis">Foreground activity</span>
+          </div>
+          <div class="demo-context">
+            <span class="demo-icon"><svg class="icon" aria-hidden="true"><use data-source-icon href="#i-window"/></svg></span>
+            <div><strong data-source>Course notes</strong><small data-description>Approved app in the foreground</small></div>
+            <span class="context-result" data-result>Counts</span>
+          </div>
+        </div>
+        <div class="demo-actions" hidden>
+          <div class="demo-scenes" role="group" aria-label="Simulate foreground activity">
+            <button type="button" data-scene="0" aria-pressed="true">Study app</button>
+            <button type="button" data-scene="1" aria-pressed="false">Distraction</button>
+            <button type="button" data-scene="2" aria-pressed="false">PDF</button>
+          </div>
+          <button class="playback" type="button" data-playback>Pause demo</button>
+        </div>
+        <span class="sr-only" data-announcement aria-live="polite"></span>
+      </div>
+    </section>
+
+    <div class="trust-strip">
+      <div class="wrap trust-inner">
+        <div><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> Study history stays on your PC</div>
+        <div><svg class="icon" aria-hidden="true"><use href="#i-window"/></svg> Optional Chrome &amp; Edge tracking</div>
+        <div><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg> Daily goals and study history</div>
+      </div>
+    </div>
+
+    <section class="wrap section" id="how-it-works" aria-labelledby="how-title">
+      <div class="section-heading" data-reveal>
+        <p class="eyebrow">How it works</p>
+        <h2 id="how-title">You decide what counts.</h2>
+        <p>Set up your study space, start a session, and let StudyGuard handle the clock.</p>
+      </div>
+      <div class="steps">
+        <article class="step" data-reveal>
+          <div class="step-top"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span class="step-number">01</span></div>
+          <h3>Choose your study resources</h3><p>Approve the apps you use. For websites, load the optional Chrome or Edge extension and approve the hostnames you want to track.</p>
+        </article>
+        <article class="step" data-reveal>
+          <div class="step-top"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-mini"/></svg></span><span class="step-number">02</span></div>
+          <h3>Start a focus session</h3><p>Only approved foreground activity counts. Idle time and distractions wait, and the floating timer keeps your progress in view.</p>
+        </article>
+        <article class="step" data-reveal>
+          <div class="step-top"><span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="step-number">03</span></div>
+          <h3>See where your time went</h3><p>Review time by resource, see your study streak, and check your daily goal. Keep a copy with a CSV or JSON export.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="wrap preview section" id="preview" aria-labelledby="preview-title">
+      <div class="preview-copy" data-reveal>
+        <p class="eyebrow">Inside StudyGuard</p>
+        <h2 id="preview-title">Your time,<br> in plain sight.</h2>
+        <p>Check your session, goals, and study history at a glance. Use the mini timer when you want less on screen.</p>
+        <ul class="preview-list">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><div><strong>PDFs count automatically</strong><span>Read recognized PDFs in Chrome or Edge with the extension connected, even if the hostname isn’t approved.</span></div></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><div><strong>Your history stays local</strong><span>No StudyGuard account or cloud sync is required for tracking. You decide when to export or delete your history.</span></div></li>
+        </ul>
+      </div>
+      <figure class="preview-figure" data-reveal>
+        <div class="product-frame">
+          <div class="product-top"><img src="assets/mark.svg" width="19" height="19" alt=""> StudyGuard <span>Design preview</span></div>
+          <img class="product-shot" src="assets/overview.png" width="1440" height="1076" alt="Preview of the redesigned StudyGuard dashboard with a focus timer, daily goal, and study activity charts." loading="lazy" decoding="async">
+          <img class="floating-shot" src="assets/mini.png" width="259" height="90" alt="" loading="lazy" decoding="async">
+        </div>
+        <figcaption>Redesigned interface preview with example data. The installer below is the current public release.</figcaption>
+      </figure>
+    </section>
+
+    <section class="wrap faq section" id="faq" aria-labelledby="faq-title">
+      <div class="section-heading" data-reveal>
+        <p class="eyebrow">Support</p>
+        <h2 id="faq-title">Before you start.</h2>
+        <p>Questions or ideas? <a class="inline-link" href="https://github.com/mobin14012/StudyGuard/issues">Share them on GitHub</a>.</p>
+      </div>
+      <div class="questions" data-reveal>
+        <details><summary>How do I install StudyGuard?</summary><p>Download the Windows installer and run it on Windows 10 or 11 (64-bit). You don’t need Node.js. The installer is unsigned, so Windows may show a SmartScreen warning. Check the SHA-256 checksum in the <a href="https://github.com/mobin14012/StudyGuard/releases/tag/v1.0.0">release notes</a> before running it.</p></details>
+        <details><summary>How do I connect Chrome or Edge?</summary><p>In StudyGuard, open <strong>Approved resources → Browser tracking</strong> and click <strong>Open extension folder</strong>. Load the matching folder as an unpacked extension in your browser. The <a href="https://github.com/mobin14012/StudyGuard#set-up-chrome-or-edge-website-tracking">setup guide</a> walks through connection and troubleshooting.</p></details>
+        <details><summary>Will it track every website I visit?</summary><p>No. With the default specific-websites policy, only approved foreground websites count, plus recognized PDFs. Visiting a site never adds an approval. Whole-browser tracking is a separate option you can explicitly enable.</p></details>
+        <details><summary>Where is my study history stored?</summary><p>StudyGuard stores records on your PC in <code>%LOCALAPPDATA%\StudyGuard</code>. Use Settings to export your data or delete your study history.</p></details>
+      </div>
+    </section>
+
+    <section class="wrap download-section" id="download" aria-labelledby="download-title">
+      <div class="download-card" data-reveal>
+        <div><p class="eyebrow">StudyGuard for Windows</p><h2 id="download-title">Ready for your next study session?</h2><p>Start tracking the work you meant to do.</p></div>
+        <div class="download-actions">
+          <a class="button download-button" href="https://github.com/mobin14012/StudyGuard/releases/download/v1.0.0/StudyGuard.Setup.1.0.0.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> Download installer</a>
+          <a class="release-link" href="https://github.com/mobin14012/StudyGuard/releases/latest">v1.0.0 · 100 MB · Release notes <svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="#top"><img src="assets/mark.svg" width="30" height="30" alt="">StudyGuard</a>
+      <span>Private study tracking for Windows.</span>
+      <div class="footer-links"><a href="https://github.com/mobin14012/StudyGuard"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg> GitHub</a><a href="https://github.com/mobin14012/StudyGuard/issues">Feedback <svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></a></div>
+    </div>
+  </footer>
+</body>
+</html>

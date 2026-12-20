@@ -113,3 +113,7 @@ The installer is written to `release/`. UI tests run with isolated sample data a
 - [`site/`](site/) contains the public website and its interactive demo.
 
 See [Architecture](docs/ARCHITECTURE.md) and [Setup notes](docs/SETUP.md) for more detail.
+
+## License
+
+[MIT](LICENSE)

@@ -1,57 +1,99 @@
-# StudyGuard — Smart Study Time Tracker
+<p align="center">
+  <img src="site/assets/mark.svg" width="72" height="72" alt="">
+</p>
+<h1 align="center">StudyGuard</h1>
+<p align="center"><strong>Make room for real focus.</strong> Count the time you spend on the work you choose.</p>
+<p align="center">
+  <a href="https://mobin14012.github.io/StudyGuard/">Website &amp; demo</a> ·
+  <a href="https://github.com/mobin14012/StudyGuard/releases/latest">Download</a> ·
+  <a href="#install-on-windows">Install</a> ·
+  <a href="#set-up-chrome-or-edge-website-tracking">Browser setup</a> ·
+  <a href="#troubleshooting">Troubleshooting</a>
+</p>
 
-StudyGuard is a Windows study timer that counts time spent in approved foreground applications and websites. It includes a dashboard, compact floating timer, activity history, and optional Chrome and Edge extensions. Study records stay on your PC.
+![StudyGuard dashboard with a session timer, a daily goal, a weekly bar chart, and recent activity. The screenshot uses sample study data.](site/assets/overview.png)
 
-[Visit the StudyGuard website](https://mobin14012.github.io/StudyGuard/) to see the app, try the focus demo, and download the current Windows release.
+StudyGuard is a study timer for **Windows 10 and 11 (64-bit)**. Start a session, then work in the apps and websites you’ve approved. The timer waits when you switch to an unapproved resource. Keep the floating timer beside your notes, or open Analytics to see where your time went. **Your study history stays on your PC. No account required.**
 
 ## Install on Windows
 
-**Requirements:** Windows 10 or 11 (64-bit). You do **not** need Node.js or a development environment to install the app. Google Chrome or Microsoft Edge is needed only if you want browser tracking.
+**The installer includes the desktop app and both Chrome and Edge extensions. You don’t need Node.js to install it.**
 
-1. Open the [latest StudyGuard release](https://github.com/mobin14012/StudyGuard/releases/latest).
-2. Under **Assets**, download **`StudyGuard.Setup.1.1.0.exe`**. The automatically generated **Source code** ZIP/TAR files are *not* installers.
-3. Run the downloaded installer and follow its prompts. It installs for your Windows user without administrator access. Launch **StudyGuard** from the desktop shortcut or Start menu.
-4. The installer is currently **not digitally signed**. Windows may show a SmartScreen warning. Only run a file downloaded from this repository's release if you trust it. To verify it, compare its SHA-256 hash with the value in the release notes:
+1. Open the [latest release](https://github.com/mobin14012/StudyGuard/releases/latest) and download the Windows `.exe` under **Assets**. For v1.1.0, the file is [`StudyGuard.Setup.1.1.0.exe`](https://github.com/mobin14012/StudyGuard/releases/download/v1.1.0/StudyGuard.Setup.1.1.0.exe).
+2. Run the installer and follow the prompts. It installs for your Windows user without requiring administrator access.
+3. Open **StudyGuard** from the Start menu or desktop shortcut. If you want to track websites, [load the extension for your browser](#set-up-chrome-or-edge-website-tracking).
 
-   ```powershell
-   Get-FileHash "$env:USERPROFILE\Downloads\StudyGuard.Setup.1.1.0.exe" -Algorithm SHA256
-   ```
+<details>
+<summary><strong>Verify the installer or update an existing copy</strong></summary>
 
-To update, download the newest installer from the same [Releases page](https://github.com/mobin14012/StudyGuard/releases) and install it over the existing app. Your local study history and approval rules are stored separately from the program under `%LOCALAPPDATA%\StudyGuard`. Back up that folder before a major update or uninstall.
+The installer is unsigned, so Windows may show a SmartScreen warning. Compare your file’s SHA-256 result with the checksum in the [v1.1.0 release notes](https://github.com/mobin14012/StudyGuard/releases/tag/v1.1.0):
+
+```powershell
+Get-FileHash "$env:USERPROFILE\Downloads\StudyGuard.Setup.1.1.0.exe" -Algorithm SHA256
+```
+
+To update, finish any active session, exit StudyGuard from the tray, and run the new installer. Settings, approvals, and history live separately under `%LOCALAPPDATA%\StudyGuard`. You can copy that folder for a backup while the app is closed.
+
+</details>
 
 ## Start tracking
 
-1. Open StudyGuard and click **Start study** on the Overview page. A session must be active before time can count.
-2. For desktop apps, open **Approved resources → Applications → Add application** and select the executable you want to count.
-3. For websites, complete the browser setup below, then approve a site using the extension popup or add its hostname under **Approved resources → Websites**. Visiting a site alone does **not** approve it.
-4. Only approved foreground activity counts. In *Specific websites only* mode, private/incognito windows, disconnected extensions, and unapproved sites do not count, except that supported PDFs are automatically approved. Idle time (unless you enable Passive study mode), lock, and sleep do not count. You can pause, resume, or finish a session from the dashboard, mini timer, or tray menu.
+1. In **Approved Resources → Applications**, click **Add application** and select the `.exe` you use to study. For websites, follow the browser setup below.
+2. Click **Start study** on Overview and return to your approved resource.
+3. Click **Finish session** when you’re done. Open **Sessions** to see the approved time and recorded intervals.
 
-### Set up Chrome or Edge website tracking
+| Control | What it does |
+| --- | --- |
+| **Start study** | Starts a session. The total only advances while an approved foreground resource qualifies. |
+| **Pause / Resume** | Pause manually and continue the same session later. |
+| **Open mini timer** | Keep a compact, always-on-top timer nearby. Start, pause, resume, finish, or open the dashboard from it. |
+| **Analytics** | See daily goals, streaks, a calendar heatmap, time by resource, and trends over a selected date range. |
+| **Sessions** | Browse completed and recovered sessions, inspect their intervals, or export your records. |
 
-The browser extensions are included with the Windows installer, but you must load each one you want to use. Repeat these steps separately for Chrome and Edge:
+<details>
+<summary><strong>See the floating timer and analytics</strong></summary>
 
-1. **Launch StudyGuard first.** Open **Approved resources → Browser tracking**.
-2. Click **Open extension folder** for the browser you are setting up. Keep that folder open.
-3. In Chrome visit `chrome://extensions`; in Edge visit `edge://extensions`. Turn on **Developer mode**, click **Load unpacked**, and select the folder opened in step 2 (the `chrome` or `edge` folder itself, not its parent). These are locally loaded, unpacked extensions; they are not installed from the browser store.
-4. Open the **StudyGuard extension popup** in that browser. Check that it says **Desktop connected**. If it says **Desktop disconnected**, copy the **Extension ID** shown in the popup. In StudyGuard go to **Approved resources → Browser tracking → Connect a locally installed extension**, paste the ID into the matching Chrome or Edge field, and click **Save IDs**. Reload the extension and reopen the popup. Do not swap the two browser IDs. The prefilled IDs may already match; in that case, no change is needed.
-5. Navigate to a normal (not private/incognito) website, keep that tab in the foreground, and click **Approve this hostname** in the extension popup. It will appear in **Approved resources → Websites**. Click **Remove → Yes, remove** there to stop approving it; **Cancel** keeps it. Removing an approval does not delete previously recorded study history.
+<p align="center"><img src="site/assets/mini.png" width="259" alt="Floating StudyGuard timer paused, with Resume, Finish, and dashboard controls."></p>
+<p align="center"><img src="site/assets/analytics.png" width="650" alt="StudyGuard analytics showing a weekly study-time bar chart and a monthly activity calendar."></p>
 
-Website approval matches the hostname. You can also add a rule manually under **Websites**, with an optional path or subdomain setting. In **Browser tracking**, *Specific websites only* is the default; *Entire browser approved* is a separate setting that counts other websites too, so enable it only if you intend that behavior. PDFs opened in Chrome or Edge count automatically while a study session is active, including local PDFs; they do not need website approval and do not appear in the website list.
+</details>
 
-### Troubleshooting
+## Set up Chrome or Edge website tracking
 
-- **Extension disconnected?** Keep StudyGuard running, confirm you loaded the correct browser folder and the popup's Extension ID matches the ID saved for that browser. After saving IDs, reload the extension. Start the desktop app before opening the extension.
-- **Website not counting?** Start a study session, select the website tab in the foreground, make sure the extension says **Desktop connected**, and approve its hostname in the popup. Check that the rule is **Enabled** under **Websites** and that **Browser tracking** is set to the intended mode. Private/incognito pages do not count.
-- **Nothing counting?** Check that the dashboard says **Windows monitor online** and that the resource is approved. If the Windows monitor cannot start, make sure the .NET Framework 4.8 runtime is available on your PC. The timer stops counting when the computer is idle, locked, or asleep.
-- **Need to see your data?** Study records are stored locally in `%LOCALAPPDATA%\StudyGuard\studyguard.sqlite`. Use **Settings → Export JSON/CSV** for a readable export; copying the local data folder before updating provides a separate backup.
+Both extensions are **bundled with the installer**. Load the one you want to use once in each browser:
 
-## Build from source (optional)
+1. Start StudyGuard. In **Approved Resources → Browser tracking**, click **Open extension folder** next to Chrome or Edge.
+2. In your browser, open `chrome://extensions` or `edge://extensions`. Turn on **Developer mode**, choose **Load unpacked**, and select the folder StudyGuard opened. Select the browser’s folder itself, not its parent.
+3. Open the StudyGuard extension popup and check for **Desktop connected**.
+4. On a regular website, click **Approve this hostname** in the popup. The rule appears under **Approved Resources → Websites**. Visiting a site alone never approves it.
 
-This is **not required** to install the release above. To build on Windows, install Node.js 20+ and the .NET Framework 4.8 developer tools (the build uses `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`), then run:
+You can also add an exact hostname manually, optionally limiting it to a path or including subdomains. Under **Websites**, you can edit, disable, or remove a rule. Removing a rule keeps your previously recorded time.
+
+| Browser policy | What counts |
+| --- | --- |
+| **Specific websites only** (default) | Approved sites in a focused tab with a live extension connection. Recognized PDFs, including supported local PDFs, count automatically without a hostname rule. Private tabs are excluded. |
+| **Entire browser approved** | Counts the foreground browser application without checking individual tabs or website rules. Choose this only if you want that behavior. |
+
+## Privacy
+
+StudyGuard stores sessions, approved resources, and settings in `%LOCALAPPDATA%\StudyGuard\studyguard.sqlite`. Core tracking requires no account or cloud sync. The optional extensions share active-tab metadata with the local desktop app; query strings and fragments are excluded from activity reports. They use response headers to recognize web PDFs and do not collect screenshots, keystrokes, or page contents.
+
+Open **Settings → Data and Export** to export CSV or JSON, or delete study history without removing your approvals.
+
+## Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| **Desktop disconnected** in the extension | Start StudyGuard and confirm the correct Chrome or Edge folder was loaded. If the ID differs, copy it from the popup to the matching field in **Browser tracking → Connect a locally installed extension**, click **Save IDs**, and reload the extension. |
+| The timer says **Waiting** | Start or resume a session and bring an enabled resource to the foreground. For websites, check that the extension is connected and that the hostname and path match your rule. |
+| The timer stops while you’re reading | The default idle cutoff pauses counting. For hands-free reading or lectures, adjust the timeout or enable **Passive study mode** under **Settings → Tracking**. Foreground approval still applies. |
+| The dashboard says **Monitor offline** | Restart StudyGuard. If the monitor still can’t start, check that the .NET Framework 4.8 runtime is available on the PC. |
+
+## Build and test
+
+For development on Windows, use Node.js 20+ and the .NET Framework 4.8 developer tools. The prebuilt installer does not require this setup.
 
 ```powershell
-git clone https://github.com/mobin14012/StudyGuard.git
-cd StudyGuard
 npm install
 npm test
 npm run package
@@ -60,8 +102,14 @@ npm run test:desktop
 npm run test:ui
 ```
 
-The generated installer is `release\StudyGuard Setup 1.1.0.exe`. The `npm run package` command builds the native Windows monitor, browser extensions, and desktop app before packaging. For implementation details, see [Architecture](docs/ARCHITECTURE.md) and [Setup notes](docs/SETUP.md).
+The installer is written to `release/`. UI tests run with isolated sample data and save screenshots to `test-results/`.
 
-## Privacy
+## How it works
 
-Core tracking and study records are local. StudyGuard does not collect keystrokes, screenshots, page content, or unnecessary browsing history. The extensions send active-tab metadata for approved-site checks; query strings and fragments are discarded. The app uses exact extension IDs for its local native-messaging connection.
+- [`native/`](native/) monitors foreground Windows activity, idle time, and lock and sleep state.
+- [`extensions/`](extensions/) reports foreground browser activity through a local connection with the desktop app.
+- [`desktop/`](desktop/) applies approval rules, runs the timer, and stores approved intervals in SQLite.
+- [`src/`](src/) renders the dashboard, mini timer, resources, history, and settings.
+- [`site/`](site/) contains the public website and its interactive demo.
+
+See [Architecture](docs/ARCHITECTURE.md) and [Setup notes](docs/SETUP.md) for more detail.

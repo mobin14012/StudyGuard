@@ -1,45 +1,161 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import './styles.css';
+import { Bell, ChartNoAxesCombined, ChevronRight, History, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, Timer, X } from 'lucide-react';
+import '@fontsource-variable/inter';
+import './foundation.css';
+import { desktop, empty, sessionState } from './model';
+import { Status } from './ui';
+import { Overview } from './focus';
+import { Resources } from './resources';
+import { Analytics } from './analytics';
+import { Sessions } from './sessions';
+import { SettingsScreen } from './settings';
+import type { SettingsSection } from './settings';
+import type { Snapshot } from './model';
+import { Mini } from './mini';
 
-type Any = any;
-const api = (window as Any).studyguard;
-const empty = { state:'Starting desktop', total:0, report:{today:0,yesterday:0,week:0,month:0,average:0,streak:0,daily:[],resources:[],sessions:[]}, apps:[], websites:[], settings:{goalMinutes:120,idleSeconds:180,passive:false,chromeMode:'sites',edgeMode:'sites',theme:'dark',tray:true,startup:false,notifications:true}, connections:{chrome:false,edge:false}, ids:{chrome:'',edge:''} };
-const mm = (ms:number) => { const s=Math.floor(ms/1000); return `${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor(s%3600/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; };
-const mins = (ms:number) => `${Math.round(ms/60000)} min`;
-function Icon({name}:{name:string}) { const paths:Any={dashboard:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',resources:'M4 7h16v13H4zM7 7V5h10v2',analytics:'M4 19V5M4 19h17M8 16v-3M12 16V8M16 16v-6',settings:'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM19 12l2 1-2 3-2-1a7 7 0 0 1-2 1l-.3 2.2h-3.4L11 16a7 7 0 0 1-2-1l-2 1-2-3 2-1a7 7 0 0 1 0-2L5 9l2-3 2 1a7 7 0 0 1 2-1l.3-2.2h3.4L15 6a7 7 0 0 1 2 1l2-1 2 3-2 1a7 7 0 0 1 0 2z'}; return <svg viewBox="0 0 24 24" className="icon"><path d={paths[name]||paths.dashboard}/></svg>; }
+const navigation = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard, description: 'A clear view of your time and progress.' },
+  { id: 'focus', label: 'Focus Session', icon: Timer, description: 'Stay with the task in front of you.' },
+  { id: 'analytics', label: 'Analytics', icon: ChartNoAxesCombined, description: 'Understand when and where you study.' },
+  { id: 'resources', label: 'Approved Resources', icon: ShieldCheck, description: 'Decide which foreground apps and websites count.' },
+  { id: 'sessions', label: 'Sessions', icon: History, description: 'Review the time you’ve recorded.' },
+  { id: 'settings', label: 'Settings', icon: Settings2, description: 'Make StudyGuard work the way you study.' },
+] as const;
+
+type Page = typeof navigation[number]['id'];
+const mini = location.hash === '#mini';
+
 function App() {
- const mini=location.hash==='#mini'; const [data,setData]=useState<Any>(empty); const [page,setPage]=useState('dashboard'); const [error,setError]=useState(''); const [now,setNow]=useState(Date.now());
- useEffect(()=>{ document.body.classList.toggle('mini-mode', mini); return()=>document.body.classList.remove('mini-mode'); },[mini]);
- useEffect(()=>{ let alive=true; api?.call('snapshot').then((d:Any)=>alive&&setData(d)).catch((e:Any)=>setError(e.message)); const unsub=api?.subscribe((d:Any)=>alive&&setData(d)); const timer=setInterval(()=>setNow(Date.now()),1000); return()=>{alive=false;unsub?.();clearInterval(timer)}; },[]);
- const call=async(action:string,payload?:Any)=>{setError('');try{setData(await api.call(action,payload))}catch(e:Any){setError(e.message)}};
- if(mini) return <Mini data={data} onAction={call}/>;
- const nav=[['dashboard','Overview'],['resources','Approved resources'],['analytics','Analytics'],['settings','Settings']];
- return <div className={'app '+data.settings.theme}>
-   <aside><div className="brand"><span className="brand-mark">S</span><span>StudyGuard<small>SMART STUDY TIME</small></span></div><nav>{nav.map(([id,label])=><button className={page===id?'selected':''} onClick={()=>setPage(id)} key={id}><Icon name={id}/>{label}</button>)}</nav><div className="aside-bottom"><div className="privacy"><span className="green-dot"/>Local only<span>Nothing leaves this PC.</span></div><button className="tray-button" onClick={()=>call('mini')}>Open mini timer <span>↗</span></button></div></aside>
-   <main><header><div><p className="eyebrow">{new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</p><h1>{page==='dashboard'?'Good focus, '+(data.state==='Counting'?'keep going.':'when you’re ready.'):nav.find(x=>x[0]===page)?.[1]}</h1></div><div className="header-actions"><span className={'connection '+(data.monitorConnected?'online':'offline')}><i/> {data.monitorConnected?'Windows monitor online':'Monitor unavailable'}</span><button className="avatar">SG</button></div></header>{error&&<div className="error">{error}<button onClick={()=>setError('')}>Dismiss</button></div>}{page==='dashboard'?<Dashboard data={data} onAction={call} now={now}/>:page==='resources'?<Resources data={data} onAction={call}/>:page==='analytics'?<Analytics data={data}/>:<Settings data={data} onAction={call}/>}</main>
- </div>;
+  const [data, setData] = useState(empty);
+  const [page, setPage] = useState<Page>(location.hash === '#settings' ? 'settings' : 'overview');
+  const [settingsSection, setSettingsSection] = useState<SettingsSection>('general');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [compact, setCompact] = useState(() => localStorage.getItem('studyguard.compact') === 'true');
+  const heading = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(false);
+
+  useEffect(() => {
+    let alive = true;
+    const unsubscribe = desktop.subscribe(snapshot => { if (alive) setData(snapshot); });
+    desktop.call('snapshot').then(snapshot => { if (alive) setData(snapshot); }).catch(error => {
+      if (alive) setError(error.message);
+    });
+    return () => { alive = false; unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      document.documentElement.dataset.theme = mini || data.settings.theme === 'dark'
+        || (data.settings.theme === 'system' && systemTheme.matches) ? 'dark' : 'light';
+    };
+    apply();
+    systemTheme.addEventListener('change', apply);
+    return () => systemTheme.removeEventListener('change', apply);
+  }, [data.settings.theme]);
+
+  useEffect(() => { document.body.classList.toggle('mini-mode', mini); }, []);
+  useEffect(() => desktop.onOpenSettings(() => {
+    setSettingsSection('general');
+    moveFocus.current = true;
+    setPage('settings');
+  }), []);
+  useEffect(() => {
+    if (moveFocus.current) heading.current?.focus();
+    moveFocus.current = false;
+    window.scrollTo(0, 0);
+  }, [page]);
+
+  async function call(action: string, payload?: unknown) {
+    setError('');
+    setNotice('');
+    try {
+      const result = await desktop.call<Snapshot | { saved: string }>(action, payload);
+      if ('saved' in result) setNotice(`Export saved to ${result.saved}`);
+      else setData(result);
+      return true;
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+      return false;
+    }
+  }
+
+  function navigate(next: Page) {
+    if (next === page) return;
+    moveFocus.current = true;
+    setPage(next);
+  }
+
+  if (mini) return <Mini data={data} onAction={call} error={error}/>;
+  const current = navigation.find(item => item.id === page)!;
+  const date = new Date();
+  const hour = date.getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const state = sessionState(data);
+  return <div className={`sg-shell ${compact ? 'compact' : ''}`}>
+    <div className="sg-sidebar">
+      <div className="sg-brand">
+        <span className="sg-logo" aria-hidden="true"><ShieldCheck size={22}/></span>
+        <div className="sg-brand-text"><strong>StudyGuard</strong><small>Focus, on your terms</small></div>
+      </div>
+      <nav className="sg-nav" aria-label="Main navigation">
+        <div className="sg-nav-label" aria-hidden="true">Workspace</div>
+        {navigation.map(({ id, label, icon: Icon }) => <button key={id} aria-label={label}
+          aria-current={page === id ? 'page' : undefined} title={label} onClick={() => navigate(id)}>
+          <Icon size={17}/><span>{label}</span>
+        </button>)}
+      </nav>
+      <div className="sg-sidebar-bottom">
+        <button className="sg-sidebar-action" aria-label="Open mini timer" title="Open mini timer" onClick={() => call('mini')}>
+          <Timer size={17}/><span>Open mini timer</span>
+        </button>
+        <button className="sg-sidebar-action sg-collapse" aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!compact} title={compact ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => {
+            localStorage.setItem('studyguard.compact', String(!compact));
+            setCompact(!compact);
+          }}>
+          {compact ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>}<span>Collapse sidebar</span>
+        </button>
+        <div className="sg-sidebar-foot" title={`Tracking: ${state.label}`}>
+          <Status label={state.label} tone={state.tone}/>
+          <small>Local tracking · No account</small>
+        </div>
+      </div>
+    </div>
+    <main className="sg-main">
+      <div className="sg-topbar">
+        <div className="sg-breadcrumb"><span>Workspace</span><ChevronRight size={13}/><strong>{current.label}</strong></div>
+        <div className="sg-actions">
+          <Status label={data.monitorConnected ? 'Monitor online' : 'Monitor offline'} tone={data.monitorConnected ? 'success' : 'warning'}/>
+          <button className="sg-button icon-only quiet" aria-label="Notification preferences" title="Notification preferences" onClick={() => {
+            setSettingsSection('notifications');
+            navigate('settings');
+          }}><Bell size={16}/></button>
+          <button className="sg-button icon-only quiet" aria-label="Open settings" title="Open settings" onClick={() => {
+            setSettingsSection('general');
+            navigate('settings');
+          }}>
+            <Settings2 size={16}/>
+          </button>
+        </div>
+      </div>
+      <div className="sg-page-header">
+        <h1 tabIndex={-1} ref={heading}>{page === 'overview' ? greeting : current.label}</h1>
+        <p>{page === 'overview' ? date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : current.description}</p>
+      </div>
+      {error && <div className="sg-error" role="alert">{error}<button className="sg-button icon-only quiet" aria-label="Dismiss error" onClick={() => setError('')}><X size={16}/></button></div>}
+      {notice && <div className="sg-error sg-notice" role="status">{notice}<button className="sg-button icon-only quiet" aria-label="Dismiss message" onClick={() => setNotice('')}><X size={16}/></button></div>}
+      <div className="sg-page" key={page}>
+        {(page === 'overview' || page === 'focus') && <Overview data={data} onAction={call} focusOnly={page === 'focus'} openAnalytics={() => navigate('analytics')}/>}
+        {page === 'resources' && <Resources data={data} onAction={call} error={error}/>}
+        {page === 'analytics' && <Analytics data={data}/>}
+        {page === 'sessions' && <Sessions data={data} onAction={call}/>}
+        {page === 'settings' && <SettingsScreen section={settingsSection} onSectionChange={setSettingsSection} data={data} onAction={call}/>}
+      </div>
+    </main>
+  </div>;
 }
-function Dashboard({data,onAction,now}:Any){const count=data.state==='Counting';const goal=data.settings.goalMinutes*60000;const pct=Math.min(100,data.report.today/goal*100);return <>
- <section className="hero-grid"><div className={'timer-card '+(count?'counting':'')}><div className="timer-top"><span className="section-label"><span className={'pulse '+(count?'active':'')}/>{data.state}</span><span className="session-label">{data.session?'SESSION ACTIVE':'NO SESSION'}</span></div><div className="big-time">{mm(data.total)}</div><p className="timer-context">{data.resource||data.reason||'Start a session to monitor approved study resources.'}</p><div className="timer-actions">{!data.session?<button className="primary" onClick={()=>onAction('start')}>Start study <b>→</b></button>:data.paused?<button className="primary" onClick={()=>onAction('resume')}>Resume <b>→</b></button>:<button className="secondary" onClick={()=>onAction('pause')}>Pause</button>}{data.session&&<button className="text-button" onClick={()=>onAction('finish')}>Finish session</button>}</div></div><div className="goal-card"><div className="card-heading"><span>Today’s goal</span><strong>{Math.round(pct)}%</strong></div><div className="goal-ring" style={{'--pct':`${pct*3.6}deg`} as Any}><div><strong>{mins(data.report.today)}</strong><span>of {data.settings.goalMinutes} min</span></div></div><p>{pct>=100?'Goal achieved. Excellent work.':`${Math.max(0,data.settings.goalMinutes-Math.floor(data.report.today/60000))} minutes left to reach your goal.`}</p></div></section>
- <section className="stat-row"><Stat label="Today" value={mm(data.report.today)} meta="approved time"/><Stat label="Yesterday" value={mm(data.report.yesterday)} meta="approved time"/><Stat label="Last 7 days" value={mm(data.report.week)} meta="across all resources"/><Stat label="Study streak" value={`${data.report.streak} ${data.report.streak===1?'day':'days'}`} meta="keep the rhythm"/></section>
- <section className="lower-grid"><div className="panel chart-panel"><div className="panel-head"><div><span className="section-label">ACTIVITY</span><h2>Last 7 days</h2></div><span className="muted">{mins(data.report.week)} total</span></div><Bars days={data.report.daily.slice(-7)}/></div><div className="panel"><div className="panel-head"><div><span className="section-label">RIGHT NOW</span><h2>Activity signal</h2></div><span className={'status-tag '+(data.monitorConnected?'good':'bad')}>{data.monitorConnected?'LIVE':'OFFLINE'}</span></div><div className="signal"><div className="signal-orb">{data.state==='Counting'?'✓':'·'}</div><div><strong>{data.resource||'Waiting for an approved resource'}</strong><p>{data.reason}</p></div></div><div className="rule-line"/><p className="small-copy">StudyGuard only counts the foreground resource. Background apps, unknown browser tabs, lock screen, sleep and idle time stay out of your totals.</p></div></section>
- </>}
-function Stat({label,value,meta}:Any){return <div className="stat"><span>{label}</span><strong>{value}</strong><small>{meta}</small></div>}
-function Bars({days}:Any){const max=Math.max(1,...days.map((d:Any)=>d.ms));return <div className="bars">{days.map((d:Any)=><div className="bar-wrap" key={d.day}><div className="bar" style={{height:`${Math.max(5,d.ms/max*100)}%`}}/><span>{new Date(d.day+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'}).slice(0,2)}</span></div>)}</div>}
-function Resources({data,onAction}:Any){const [tab,setTab]=useState('apps');const [domain,setDomain]=useState('');const [path,setPath]=useState('');const [sub,setSub]=useState(false);return <div className="resource-page"><div className="page-intro"><p>DECIDE WHAT COUNTS</p><h2>Your approved resources</h2><span>Study time accumulates only while one of these resources is in the foreground.</span></div><div className="resource-tabs"><button className={tab==='apps'?'active':''} onClick={()=>setTab('apps')}>Applications <b>{data.apps.length}</b></button><button className={tab==='sites'?'active':''} onClick={()=>setTab('sites')}>Websites <b>{data.websites.length}</b></button><button className={tab==='browsers'?'active':''} onClick={()=>setTab('browsers')}>Browser tracking</button></div>{tab==='apps'?<div className="panel resource-panel"><div className="panel-head"><div><span className="section-label">APPROVED APPLICATIONS</span><h2>Foreground apps</h2></div><button className="primary compact" onClick={()=>onAction('addApp')}>+ Add application</button></div><p className="small-copy">Approval is bound to the executable identity, not its window title.</p><ResourceList data={data.apps} table="apps" onAction={onAction} empty="No applications approved yet."/></div>:tab==='sites'?<div className="panel resource-panel"><div className="panel-head"><div><span className="section-label">APPROVED WEBSITES</span><h2>Study domains</h2></div><button className="primary compact" onClick={()=>{const d=prompt('Hostname, for example docs.google.com');if(d)onAction('website',{domain:d})}}>+ Add website</button></div><div className="website-form"><input value={domain} onChange={e=>setDomain(e.target.value)} placeholder="docs.google.com"/><input value={path} onChange={e=>setPath(e.target.value)} placeholder="Optional path /course"/><label><input type="checkbox" checked={sub} onChange={e=>setSub(e.target.checked)}/> Include subdomains</label><button className="secondary" onClick={()=>{onAction('website',{domain,path,subdomains:sub});setDomain('');setPath('')}}>Save website</button></div><ResourceList data={data.websites} table="websites" onAction={onAction} empty="No websites approved yet."/></div>:<BrowserSettings data={data} onAction={onAction}/>}</div>}
-function ResourceList({data,table,onAction,empty}:Any){
- const [pendingRemoveId,setPendingRemoveId]=useState<number|null>(null);
- return <div className="resource-list">{!data.length?<div className="empty">{empty}<span>Add a rule above to start counting it.</span></div>:data.map((r:Any)=><div className={'resource-row '+(!r.enabled?'disabled':'')} key={r.id}>
-   <div className="resource-icon">{table==='apps'?'⌘':'◎'}</div>
-   <div><strong>{r.name||r.domain}</strong><span>{r.path||r.path=== ''?r.path||r.domain:r.path}{r.package?' · packaged app':''}</span></div>
-   <button className="row-toggle" onClick={()=>onAction('toggle',{table,id:r.id})}>{r.enabled?'Enabled':'Disabled'}</button>
-   {pendingRemoveId===r.id?<div className="remove-confirm"><span>Remove approval?</span><button onClick={()=>setPendingRemoveId(null)}>Cancel</button><button className="remove" aria-label={`Confirm removal of ${r.name||r.domain}`} onClick={async()=>{await onAction('remove',{table,id:r.id});setPendingRemoveId(null)}}>Yes, remove</button></div>:<button className="remove" aria-label={`Remove ${r.name||r.domain}`} onClick={()=>setPendingRemoveId(r.id)}>Remove</button>}
- </div>)}</div>;
-}
-function BrowserSettings({data,onAction}:Any){const [chrome,setChrome]=useState(data.ids.chrome);const [edge,setEdge]=useState(data.ids.edge);return <div className="panel browser-panel"><div className="panel-head"><div><span className="section-label">BROWSER TRACKING</span><h2>Specific sites by default</h2></div><span className="status-tag good">FAIL-SAFE</span></div><p className="small-copy">Specific websites mode requires a live extension report. PDFs opened in Chrome or Edge count automatically. Full browser mode is a separate, explicit approval.</p><div className="browser-row"><strong>Google Chrome</strong><span className={data.connections.chrome?'connected':''}>{data.connections.chrome?'Connected':'Not connected'}</span><select value={data.settings.chromeMode} onChange={e=>onAction('settings',{chromeMode:e.target.value})}><option value="sites">Specific websites only</option><option value="all">Entire browser approved</option></select><button className="secondary" onClick={()=>onAction('extensionFolder','chrome')}>Open extension folder</button></div><div className="browser-row"><strong>Microsoft Edge</strong><span className={data.connections.edge?'connected':''}>{data.connections.edge?'Connected':'Not connected'}</span><select value={data.settings.edgeMode} onChange={e=>onAction('settings',{edgeMode:e.target.value})}><option value="sites">Specific websites only</option><option value="all">Entire browser approved</option></select><button className="secondary" onClick={()=>onAction('extensionFolder','edge')}>Open extension folder</button></div><details><summary>Connect a locally installed extension</summary><p>Open your browser extensions page, enable Developer mode, choose Load unpacked, and select the folder above. Paste the generated extension ID here, then save.</p><div className="id-row"><input value={chrome} onChange={e=>setChrome(e.target.value)} placeholder="Chrome extension ID"/><input value={edge} onChange={e=>setEdge(e.target.value)} placeholder="Edge extension ID"/><button className="primary compact" onClick={()=>onAction('browserSetup',{chrome,edge})}>Save IDs</button></div></details></div>}
-function Analytics({data}:Any){return <><div className="page-intro"><p>THE LONG VIEW</p><h2>Study analytics</h2><span>Patterns built from your saved, approved intervals.</span></div><div className="stat-row analytics-stats"><Stat label="Today" value={mm(data.report.today)} meta="local calendar day"/><Stat label="Yesterday" value={mm(data.report.yesterday)} meta="local calendar day"/><Stat label="Last 30 days" value={mm(data.report.month)} meta="rolling window"/><Stat label="Daily average" value={mm(data.report.average)} meta="last 30 days"/></div><div className="analytics-grid"><div className="panel chart-panel"><div className="panel-head"><div><span className="section-label">DAILY TOTALS</span><h2>Last 30 days</h2></div></div><Bars days={data.report.daily}/></div><div className="panel"><div className="panel-head"><div><span className="section-label">WHERE TIME GOES</span><h2>By resource</h2></div></div>{data.report.resources.length?data.report.resources.slice(0,8).map((r:Any)=><div className="resource-stat" key={r.label}><div><strong>{r.label}</strong><span>{r.kind}</span></div><b>{mins(r.ms)}</b></div>):<div className="empty">Complete an approved interval to see the breakdown.</div>}</div></div><div className="panel sessions"><div className="panel-head"><div><span className="section-label">HISTORY</span><h2>Recent sessions</h2></div></div>{data.report.sessions.length?data.report.sessions.map((s:Any)=><div className="session-row" key={s.id}><span>{new Date(s.started).toLocaleString()}</span><b>{mm(s.ms)}</b><em>{s.interrupted?'recovered':'complete'}</em></div>):<div className="empty">No finished sessions yet.</div>}</div></>}
-function Settings({data,onAction}:Any){const [s,setS]=useState(data.settings);useEffect(()=>setS(data.settings),[data.settings]);const set=(k:string,v:Any)=>setS((x:Any)=>({...x,[k]:v}));return <><div className="page-intro"><p>MAKE IT YOURS</p><h2>Settings</h2><span>StudyGuard is local-first, private and designed to stay out of your way.</span></div><div className="settings-grid"><div className="panel settings-panel"><h3>Counting policy</h3><label>Daily study goal <div className="input-suffix"><input type="number" min="1" max="1440" value={s.goalMinutes} onChange={e=>set('goalMinutes',+e.target.value)}/><span>minutes</span></div></label><label>Idle threshold <div className="input-suffix"><input type="number" min="10" max="7200" value={s.idleSeconds} onChange={e=>set('idleSeconds',+e.target.value)}/><span>seconds</span></div></label><Toggle label="Passive study mode" hint="Keep counting while idle for lectures or reading." value={s.passive} onChange={(v:Any)=>set('passive',v)}/><button className="primary" onClick={()=>onAction('settings',s)}>Save counting settings</button></div><div className="panel settings-panel"><h3>Desktop behavior</h3><Toggle label="Minimize to system tray" hint="Closing the window keeps monitoring in the tray." value={s.tray} onChange={(v:Any)=>set('tray',v)}/><Toggle label="Launch at Windows startup" hint="Start StudyGuard quietly when you sign in." value={s.startup} onChange={(v:Any)=>set('startup',v)}/><Toggle label="Helpful notifications" hint="Goal, disconnect and waiting-state notifications." value={s.notifications} onChange={(v:Any)=>set('notifications',v)}/><label>Appearance<select value={s.theme} onChange={e=>{set('theme',e.target.value);onAction('settings',{theme:e.target.value})}}><option value="dark">Night study</option><option value="light">Day study</option><option value="system">System</option></select></label></div><div className="panel settings-panel"><h3>Privacy & data</h3><p className="small-copy">No accounts, cloud sync, screenshots, keystrokes, page content or browsing history. Stored records contain only approved resource identities, timestamps and durations.</p><div className="export-actions"><button className="secondary" onClick={()=>onAction('export','csv')}>Export CSV</button><button className="secondary" onClick={()=>onAction('export','json')}>Export JSON</button></div><button className="danger" onClick={()=>onAction('deleteHistory')}>Delete study history</button><p className="small-copy">Data folder: <code>{data.dataDirectory||'Local app data'}</code></p></div></div></>}
-function Toggle({label,hint,value,onChange}:Any){return <div className="toggle-row"><div><strong>{label}</strong><span>{hint}</span></div><button className={'switch '+(value?'on':'')} onClick={()=>onChange(!value)}><i/></button></div>}
-function Mini({data,onAction}:Any){const primary=!data.session?['start','Start']:data.paused?['resume','Resume']:['pause','Pause'];return <div className="mini"><div className="mini-head"><span><span className={'pulse '+(data.state==='Counting'?'active':'')}/>{data.state}</span><button title="Open dashboard" onClick={()=>onAction('dashboard')}>↗</button></div><div className="mini-main"><strong>{mm(data.total)}</strong><div className="mini-actions"><button onClick={()=>onAction(primary[0])}>{primary[1]}</button>{data.session&&<button onClick={()=>onAction('finish')}>Finish</button>}</div></div><p title={data.resource||data.reason}>{data.resource||data.reason}</p></div>}
+
 createRoot(document.getElementById('root')!).render(<App/>);

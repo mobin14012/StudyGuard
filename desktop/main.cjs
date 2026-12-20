@@ -8,10 +8,12 @@ const { Engine } = require('./engine.cjs');
 const { evaluate, normalizeWebsite, matchWebsite, browserFor } = require('./rules.cjs');
 const { Bridge } = require('./bridge.cjs');
 const testing = process.argv.includes('--integration-test');
-if (testing) app.setPath('userData', path.join(process.env.TEMP, 'studyguard-desktop-test-' + process.pid));
+if (testing) app.setPath('userData', process.env.STUDYGUARD_TEST_DIR || path.join(process.env.TEMP, 'studyguard-desktop-test-' + process.pid));
 let win, mini, tray, monitor, bridge, store, engine, settings, rules, activity, tick, checkpoint, publishing, quitting = false, fatal = '', monitorError = '', monitorRestart = null, report, reportDirty = true;
 const browsers = new Map(), windows = new Set(), connections = { chrome: false, edge: false };
 let ids, native, extensions, lastNotice = 0, notifiedGoal = '';
+let reportDay = '';
+let trayMenuKey = '';
 function notify(title, body) { if (!settings.notifications || testing || Date.now() - lastNotice < 15000) return; lastNotice = Date.now(); if (Notification.isSupported()) new Notification({ title, body }).show(); }
 function refresh(block = false) {
   if (!engine) return { approved: false, reason: 'Starting desktop' };
@@ -30,26 +32,56 @@ function snapshot() {
     if (connections[b] && !connected && engine.session) notify('Browser disconnected', `${b === 'chrome' ? 'Chrome' : 'Edge'} site-specific tracking is paused.`);
     connections[b] = connected;
   }
-  if (reportDirty || !report) { report = store.report(); reportDirty = false; }
   const todayKey = localDay(new Date());
+  if (reportDirty || reportDay !== todayKey) { report = store.report(); reportDirty = false; reportDay = todayKey; }
   if (report.today >= settings.goalMinutes * 60000 && notifiedGoal !== todayKey) { notifiedGoal = todayKey; notify('Daily study goal achieved', 'Your approved study time has reached today’s goal.'); }
   return { state: engine.state(), total: engine.total, session: engine.session, paused: engine.paused, reason: fatal || (engine.decision.allowed ? 'Approved resource active' : engine.decision.reason), resource: engine.decision.allowed ? engine.decision.label : '', activity: activity ? { path: activity.path, package: activity.package, pid: activity.pid } : null, monitorConnected: !!activity && now-activity.received<1000, monitorError, recovery: store.recovery, connections, settings, ...rules, report, ids, extensions, dataDirectory: path.dirname(store.file) };
 }
-function publish() { if (!store || !engine) return; const data = snapshot(); for (const window of windows) if (!window.isDestroyed()) window.webContents.send('studyguard:snapshot', data); if (tray) tray.setToolTip('StudyGuard · ' + engine.state()); }
-function makeWindow(isMini = false) {
-  const window = new BrowserWindow({ width: isMini ? 220 : 1180, height: isMini ? 108 : 810, minWidth: isMini ? 200 : 840, minHeight: isMini ? 92 : 640, title: isMini ? 'StudyGuard Timer' : 'StudyGuard', backgroundColor: '#152332', autoHideMenuBar: true, alwaysOnTop: isMini, resizable: true, webPreferences: { preload: path.join(__dirname,'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged } });
+function publish() {
+  if (!store || !engine) return;
+  const data = snapshot();
+  for (const window of windows) if (!window.isDestroyed()) window.webContents.send('studyguard:snapshot', data);
+  if (tray) updateTray(data);
+}
+function updateTray(data) {
+  const minutes = Math.floor(data.report.today / 60000);
+  const stats = minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes} min`;
+  const active = !!data.session;
+  const key = `${data.state}:${stats}:${active}:${data.paused}`;
+  if (key === trayMenuKey) return;
+  trayMenuKey = key;
+  tray.setToolTip(`StudyGuard · ${data.state} · Today: ${stats}`);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open StudyGuard', click: open },
+    { label: `Today: ${stats} approved`, enabled: false },
+    { type: 'separator' },
+    { label: 'Start / Resume session', enabled: !active || data.paused, click: () => control('start') },
+    { label: 'Pause session', enabled: active && !data.paused, click: () => control('pause') },
+    { label: 'Finish session', enabled: active, click: () => control('finish') },
+    { type: 'separator' },
+    { label: 'Settings', click: openSettings },
+    { label: 'Exit', click: () => app.quit() },
+  ]));
+}
+function makeWindow(isMini = false, initialPage = '') {
+  const window = new BrowserWindow({ width: isMini ? 220 : 1180, height: isMini ? 108 : 810, minWidth: isMini ? 200 : 840, minHeight: isMini ? 92 : 640, title: isMini ? 'StudyGuard Timer' : 'StudyGuard', backgroundColor: '#0B0F17', autoHideMenuBar: true, alwaysOnTop: isMini, resizable: true, webPreferences: { preload: path.join(__dirname,'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, devTools: !app.isPackaged } });
   windows.add(window);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
-  window.loadFile(path.join(__dirname,'..','dist','index.html'), isMini ? { hash: 'mini' } : {});
+  window.loadFile(path.join(__dirname,'..','dist','index.html'), { hash: isMini ? 'mini' : initialPage });
   window.on('closed', () => { windows.delete(window); if (isMini) mini = null; else win = null; });
   if (!isMini) window.on('close', event => { if (!quitting && settings.tray) { event.preventDefault(); window.hide(); } else if (!quitting) app.quit(); });
   window.webContents.on('did-finish-load', publish); return window;
 }
 function open() { if (!win) win = makeWindow(); win.show(); win.focus(); }
+function openSettings() {
+  if (!win) { win = makeWindow(false, 'settings'); return; }
+  open();
+  win.webContents.send('studyguard:open-settings');
+}
 function control(action) {
   refresh();
-  if (action === 'start') { if (engine.session) engine.resume(); else engine.start(store.start(Date.now())); notify('Study session started', 'Only approved foreground resources count.'); }
+  if (action === 'start') { if (engine.session) engine.resume(); else { engine.start(store.start(Date.now())); reportDirty = true; } notify('Study session started', 'Only approved foreground resources count.'); }
   if (action === 'pause') { engine.pause(); notify('Study session paused', 'Resume when you are ready.'); }
   if (action === 'resume') engine.resume();
   if (action === 'finish') { store.finish(engine.finish(), Date.now()); reportDirty = true; }
@@ -119,6 +151,17 @@ async function addApp(payload) {
 async function command(action,payload) {
   if (['start','pause','resume','finish'].includes(action)) { control(action); return snapshot(); }
   if (action==='snapshot') return snapshot();
+  if (action==='analytics') return store.analytics(payload?.from, payload?.to);
+  if (action==='sessionDetails') {
+    if (!Number.isSafeInteger(payload?.id) || payload.id < 1) throw new Error('Invalid session.');
+    return store.sessionDetails(payload.id);
+  }
+  if (action==='appIcon') {
+    const rule = rules.apps.find(item => item.id === payload?.id && item.path === payload?.path);
+    if (!rule) return null;
+    try { return (await app.getFileIcon(rule.path, { size: 'small' })).toDataURL(); }
+    catch { return null; }
+  }
   if (action==='apps') return await new Promise((resolve,reject)=>execFile(native,['--apps'],{windowsHide:true,maxBuffer:4*1024*1024,timeout:20000},(err,stdout)=>{if(err)reject(err);else try{resolve(JSON.parse(stdout).apps);}catch(e){reject(e);}}));
   if (action==='addApp') await addApp(payload);
   else if (action==='website') { refresh(); addWebsite(payload); }
@@ -133,7 +176,8 @@ async function command(action,payload) {
   } else if(action==='browserSetup') {
     const next={chrome:String(payload?.chrome||'').trim(),edge:String(payload?.edge||'').trim()};
     if(Object.values(next).some(id=>!/^[a-p]{32}$/.test(id))) throw new Error('Both extension IDs must contain exactly 32 letters a–p.');
-    ids=next; fs.writeFileSync(path.join(path.dirname(store.file),'extension-ids.json'),JSON.stringify(ids)); bridge.ids=ids; bridge.register(); for(const s of bridge.sockets)s.destroy(); browsers.clear();
+    ids=next; fs.writeFileSync(path.join(path.dirname(store.file),'extension-ids.json'),JSON.stringify(ids));
+    if (bridge) { bridge.ids=ids; bridge.register(); for(const s of bridge.sockets)s.destroy(); browsers.clear(); }
   } else if(action==='extensionFolder') {
     if(!['chrome','edge'].includes(payload)) throw new Error('Unknown browser.'); const error=await shell.openPath(path.join(extensions,payload)); if(error)throw new Error(error);
   } else if(action==='mini') { if(mini) {mini.close();mini=null;} else mini=makeWindow(true); }
@@ -165,7 +209,8 @@ else {
     // Electron Windows tray uses a bitmap; construct a local RGBA icon directly.
     const bitmap=Buffer.alloc(32*32*4);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const at=(y*32+x)*4;const stroke=(x>=9&&x<=23&&((y>=9&&y<=12)||(y>=15&&y<=18)||(y>=22&&y<=25)))||(x>=8&&x<=11&&y>=10&&y<=17)||(x>=21&&x<=24&&y>=16&&y<=24);bitmap[at]=stroke?21:166;bitmap[at+1]=stroke?35:217;bitmap[at+2]=stroke?50:223;bitmap[at+3]=255;}
     tray=new Tray(nativeImage.createFromBitmap(bitmap,{width:32,height:32}));
-    tray.setContextMenu(Menu.buildFromTemplate([{label:'Open Dashboard',click:open},{label:'Start / Resume',click:()=>control('start')},{label:'Pause',click:()=>control('pause')},{label:'Finish Session',click:()=>control('finish')},{type:'separator'},{label:'Exit',click:()=>app.quit()}]));tray.on('double-click',open);
+    updateTray(snapshot());
+    tray.on('double-click',open);
     win=makeWindow();if(process.argv.includes('--hidden'))win.hide();
     ipcMain.handle('studyguard:command',async(event,action,payload)=>{if(![...windows].some(w=>w.webContents===event.sender)||event.senderFrame!==event.sender.mainFrame)throw new Error('Untrusted IPC sender');try{return await command(action,payload);}catch(e){throw new Error(e.message);}});
     tick=setInterval(()=>{try{refresh();}catch(e){fatal='Tracking stopped: '+e.message;engine.update({allowed:false,reason:fatal},0,true);}},100);

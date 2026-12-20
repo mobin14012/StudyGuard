@@ -66,23 +66,85 @@ class Store {
   }
   report(now = Date.now()) {
     const intervals = this.rows('SELECT * FROM intervals ORDER BY start');
-    const days = {}, resources = {};
+    const days = {}, resources = {}, recent = new Map();
+    const todayKey = localDay(new Date(now));
     for (const i of intervals) {
       resources[i.resource] ||= { label: i.label, kind: i.kind, ms: 0 }; resources[i.resource].ms += i.ms;
-      let at = i.start, remaining = i.ms;
-      while (remaining > 0) {
-        const date = new Date(at), key = localDay(date), midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
-        const ms = Math.min(remaining, Math.max(1, midnight - at)); days[key] = (days[key] || 0) + ms; remaining -= ms; at += ms;
-      }
+      eachLocalDay(i, (key, ms, end) => {
+        days[key] = (days[key] || 0) + ms;
+        if (key !== todayKey) return;
+        const resourceKey = JSON.stringify([i.resource, i.label, i.kind]);
+        const entry = recent.get(resourceKey) || { key: resourceKey, reference: i.resource, label: i.label, kind: i.kind, ms: 0, last: 0 };
+        entry.ms += ms;
+        entry.last = Math.max(entry.last, end);
+        recent.set(resourceKey, entry);
+      });
     }
     const daily = []; const today = new Date(now);
     for (let n = 29; n >= 0; n--) { const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - n); daily.push({ day: localDay(d), ms: days[localDay(d)] || 0 }); }
     let streak = 0, d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     if (!(days[localDay(d)] > 0)) d.setDate(d.getDate() - 1);
     while (days[localDay(d)] > 0) { streak++; d.setDate(d.getDate() - 1); }
-    return { today: daily[29].ms, yesterday: daily[28].ms, week: daily.slice(-7).reduce((s,d) => s+d.ms,0), month: daily.reduce((s,d)=>s+d.ms,0), average: daily.reduce((s,d)=>s+d.ms,0)/30, streak, daily, resources: Object.values(resources).sort((a,b)=>b.ms-a.ms), sessions: this.rows('SELECT s.*,COALESCE(SUM(i.ms),0) AS ms FROM sessions s LEFT JOIN intervals i ON i.session=s.id GROUP BY s.id ORDER BY started DESC LIMIT 200') };
+    let longestStreak = 0, run = 0, expected = '';
+    for (const day of Object.keys(days).sort()) {
+      if (day > todayKey) break;
+      run = day === expected ? run + 1 : 1;
+      longestStreak = Math.max(run, longestStreak);
+      const date = new Date(`${day}T12:00:00`);
+      date.setDate(date.getDate() + 1);
+      expected = localDay(date);
+    }
+    const calendar = [];
+    for (let n = 1; n <= today.getDate(); n++) {
+      const day = localDay(new Date(today.getFullYear(), today.getMonth(), n));
+      calendar.push({ day, ms: days[day] || 0 });
+    }
+    return { today: daily[29].ms, yesterday: daily[28].ms, week: daily.slice(-7).reduce((s,d) => s+d.ms,0), month: daily.reduce((s,d)=>s+d.ms,0), average: daily.reduce((s,d)=>s+d.ms,0)/30, streak, longestStreak, calendar, daily, recent: [...recent.values()].sort((a,b) => b.last-a.last).slice(0,5), resources: Object.values(resources).sort((a,b)=>b.ms-a.ms), sessions: this.rows('SELECT s.*,COALESCE(SUM(i.ms),0) AS ms FROM sessions s LEFT JOIN intervals i ON i.session=s.id GROUP BY s.id ORDER BY s.started DESC,s.id DESC LIMIT 200') };
+  }
+  analytics(from, to) {
+    const start = parseDay(from), end = parseDay(to);
+    const limit = new Date(start);
+    limit.setDate(limit.getDate() + 365);
+    if (end < start || end > limit || to > localDay(new Date())) throw new Error('Choose up to 366 days ending today or earlier.');
+
+    const days = new Map(), resources = new Map();
+    for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) days.set(localDay(date), 0);
+    end.setDate(end.getDate() + 1);
+    const intervals = this.rows('SELECT start,ms,resource,label,kind FROM intervals WHERE start<? AND start+ms>?', [+end, +start]);
+    for (const interval of intervals) eachLocalDay(interval, (day, ms) => {
+      if (!days.has(day)) return;
+      days.set(day, days.get(day) + ms);
+      const key = JSON.stringify([interval.resource, interval.label, interval.kind]);
+      const resource = resources.get(key) || { key, label: interval.label, kind: interval.kind, ms: 0 };
+      resource.ms += ms;
+      resources.set(key, resource);
+    });
+    return {
+      days: [...days].map(([day, ms]) => ({ day, ms })),
+      resources: [...resources.values()].sort((a,b) => b.ms-a.ms),
+    };
+  }
+  sessionDetails(id) {
+    return this.rows('SELECT id,start,end,ms,label,kind FROM intervals WHERE session=? ORDER BY start DESC,id DESC LIMIT 100', [id]);
   }
   export() { return { version: 1, exportedAt: new Date().toISOString(), settings: this.settings(), ...this.rules(), sessions: this.rows('SELECT * FROM sessions'), intervals: this.rows('SELECT * FROM intervals') }; }
 }
 function localDay(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function parseDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error('Choose a valid date.');
+  const date = new Date(`${value}T00:00:00`);
+  if (localDay(date) !== value) throw new Error('Choose a valid date.');
+  return date;
+}
+function eachLocalDay(interval, visit) {
+  let at = interval.start, remaining = interval.ms;
+  while (remaining > 0) {
+    const date = new Date(at);
+    const midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime();
+    const ms = Math.min(remaining, Math.max(1, midnight - at));
+    visit(localDay(date), ms, at + ms);
+    at += ms;
+    remaining -= ms;
+  }
+}
 module.exports = { Store, defaults, localDay };
